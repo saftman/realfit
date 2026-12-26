@@ -5,6 +5,30 @@ import org.junit.Test
 import org.bouncycastle.crypto.InvalidCipherTextException
 
 class TestMetrics {
+    @Test fun profileRequiresPlausibleValuesAndDate() {
+        val p = Plan(heightCm=175.5,ageYears=30,ageRecorded="2026-01-02",trainingDays=3)
+        assertTrue(p.profileComplete())
+        assertFalse(Plan().profileComplete())
+        assertFalse(p.copy(heightCm=1.75).profileComplete())
+        assertFalse(p.copy(heightCm=Double.NaN).profileComplete())
+        assertFalse(p.copy(ageYears=0).profileComplete())
+        assertFalse(p.copy(ageYears=126).profileComplete())
+        assertFalse(p.copy(ageRecorded=null).profileComplete())
+        assertFalse(p.copy(trainingDays=8).profileComplete())
+        assertTrue(p.copy(trainingDays=null).profileComplete())
+    }
+
+    @Test fun oneTrainingDayEvenWithMultipleSessions() {
+        val zone = java.time.ZoneId.of("Europe/Vienna")
+        val today = java.time.LocalDate.of(2026,3,31)
+        val start = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val session = Workout(start,"Cardio",60,null,null,true)
+        val list = listOf(session,session.copy(start=start+60000,kind="Kraft"),
+            session.copy(start=start-60000,finished=false),session.copy(start=start-180000,seconds=0))
+        assertEquals(1,activeDays(list,today,zone))
+        assertEquals(2,activeDays(list+session.copy(start=start-90000),today,zone))
+        assertEquals(0,activeDays(list,today.plusDays(7),zone))
+    }
     @Test fun personalGoal() {
         assertEquals(1,level(359,60).number)
         assertEquals(2,level(360,60).number)

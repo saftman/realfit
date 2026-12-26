@@ -63,3 +63,11 @@ fun weeklySeconds(workouts: List<Workout>, kind: String, today: java.time.LocalD
     return workouts.filter { it.finished && it.kind == kind && it.start in start until end }
         .sumOf { it.seconds }
 }
+
+fun activeDays(workouts: List<Workout>, today: java.time.LocalDate,
+               zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Int {
+    val range = today.minusDays(6)..today
+    return workouts.asSequence().filter { it.finished && it.seconds > 0 }
+        .map { java.time.Instant.ofEpochMilli(it.start).atZone(zone).toLocalDate() }
+        .filter { it in range }.distinct().count()
+}

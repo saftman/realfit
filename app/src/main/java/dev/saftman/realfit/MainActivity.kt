@@ -59,7 +59,7 @@ class Privacy : ComponentActivity() {
                 verticalArrangement=Arrangement.spacedBy(16.dp)) {
                 Text("REALFIT · Datenschutz",fontSize=24.sp)
                 Text("REALFIT liest mit deiner Einwilligung die täglichen Schritte aus Health Connect für die Statistik. Die App schreibt keine Daten zurück.")
-                Text("Tageswerte, Gerätequellen, Gewicht und Trainingsdaten einschließlich Puls, RR und optionaler GPS-Route bleiben in der App auf diesem Gerät. Das Waagen-Token gilt nur für die aktuelle Verbindung. Keine Werbung, Analyse oder Netzwerkübertragung.")
+                Text("Körpergröße, Alter mit Eingabedatum, Ziele, Tageswerte, Gerätequellen, Gewicht und Trainingsdaten einschließlich Puls, RR und optionaler GPS-Route bleiben in der App auf diesem Gerät. Das Waagen-Token gilt nur für die aktuelle Verbindung. Keine Werbung, Analyse oder Netzwerkübertragung.")
                 Text("Entziehe Berechtigungen in Android oder Health Connect. Gespeicherte Einträge bleiben bis zum Löschen der App-Daten oder zur Deinstallation erhalten.")
                 Button(onClick={ finish() }) { Text("Schließen") }
             }
@@ -109,12 +109,10 @@ class MainActivity : ComponentActivity() {
                 finally { busy=false }
             }
         }
-        if (settings || plan == null) {
+        if (settings || plan?.profileComplete() != true) {
             BackHandler(settings) { if (!busy) settings=false }
             Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
-                Setup(plan,weights.firstOrNull(),busy,error,{
-                    if (plan == null) configure(Plan(),null,false) else settings=false
-                },::configure)
+                Setup(plan,weights.firstOrNull(),busy,error,{ settings=false; error="" },::configure)
             }
             return
         }
@@ -156,6 +154,7 @@ class MainActivity : ComponentActivity() {
         }
         val levels = totals.mapIndexed { i, t -> level(t,goal.targets()[i]) }
         val overall = levels.minOf { it.number }
+        val active = remember(sessions,today) { activeDays(sessions.map { it.workout },today) }
         val tabs = listOf("Heute","Verlauf","Geräte")
         BackHandler(page != 0) { page=0 }
         Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
@@ -214,6 +213,9 @@ class MainActivity : ComponentActivity() {
                             item {
                                 Text("${goal.name}   /   Level $overall von 4",fontSize=20.sp,fontWeight=FontWeight.Bold)
                                 Detail(if (overall==4) "Wochenziel erreicht" else "Letzte 7 Tage · niedrigstes Level zählt",mint)
+                                goal.trainingDays?.let { Detail("Trainingstage · $active von $it in den letzten 7 Tagen") }
+                                if (goal.ageRecorded?.let { LocalDate.parse(it).plusYears(1) <= today } == true)
+                                    TextButton(onClick={ settings=true }) { Text("Alter im Profil prüfen") }
                             }
                             items(3) { i ->
                                 val total = totals[i]

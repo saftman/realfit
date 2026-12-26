@@ -1,5 +1,8 @@
 package dev.saftman.realfit
 
+import androidx.activity.compose.BackHandler
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,11 +24,11 @@ fun speedText(speed: Double?) = speed?.let { "%.1f km/h".format(it) } ?: "— km
 
 @Composable
 private fun NumberField(label: String, value: String, modifier: Modifier = Modifier,
-                        decimal: Boolean = false, change: (String) -> Unit) {
+                        decimal: Boolean = false, invalid: Boolean = false, change: (String) -> Unit) {
     OutlinedTextField(value, { text ->
         if (text.isEmpty() || text.matches(Regex(if (decimal) "[0-9]{0,3}([.,][0-9]{0,2})?" else "[0-9]{1,6}")))
             change(text)
-    },modifier, label={ Text(label) },singleLine=true,
+    },modifier, label={ Text(label) },singleLine=true,isError=invalid,
         keyboardOptions=KeyboardOptions(keyboardType=if (decimal) KeyboardType.Decimal else KeyboardType.Number))
 }
 
@@ -33,13 +36,25 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
 fun Setup(existing: Plan?, latest: Weight?, busy: Boolean, error: String, cancel: () -> Unit,
           save: (Plan,Weight?,Boolean) -> Unit) {
     val initial = existing ?: Plan()
+    val editing = initial.profileComplete()
+    var goals by rememberSaveable { mutableStateOf(false) }
+    var age by rememberSaveable { mutableStateOf(initial.ageYears?.toString().orEmpty()) }
+    var height by rememberSaveable { mutableStateOf(initial.heightCm?.toString()?.removeSuffix(".0")?.replace('.',',').orEmpty()) }
+    var days by rememberSaveable { mutableStateOf(initial.trainingDays) }
+    var confirmed by rememberSaveable { mutableStateOf(false) }
+    val years = age.toIntOrNull()
+    val cm = height.replace(',','.').toDoubleOrNull()
+    val badHeight = cm == null || cm !in 30.0..280.0
+    val badAge = years == null || years !in 1..125
+    val today = LocalDate.now()
+    val ageDate = initial.ageRecorded?.let { LocalDate.parse(it) }
     var name by rememberSaveable { mutableStateOf(initial.name) }
     var a by rememberSaveable { mutableStateOf(initial.strength.toString()) }
     var b by rememberSaveable { mutableStateOf(initial.cardio.toString()) }
     var c by rememberSaveable { mutableStateOf(initial.focus.toString()) }
     var steps by rememberSaveable { mutableStateOf(initial.stepGoal?.toString().orEmpty()) }
-    var speed by remember { mutableStateOf(initial.baselineSpeed?.toString().orEmpty()) }
-    var mass by remember { mutableStateOf("") }
+    var speed by rememberSaveable { mutableStateOf(initial.baselineSpeed?.toString().orEmpty()) }
+    var mass by rememberSaveable { mutableStateOf("") }
     val minutes = listOf(a,b,c).map { it.toIntOrNull() ?: 0 }
     val kg = mass.replace(',','.').toDoubleOrNull()
     val kmh = speed.replace(',','.').toDoubleOrNull()
@@ -51,16 +66,67 @@ fun Setup(existing: Plan?, latest: Weight?, busy: Boolean, error: String, cancel
         else -> ""
     }
     fun submit(scale: Boolean) {
+        if (badAge || badHeight || invalid.isNotEmpty()) return
         val time = System.currentTimeMillis()
-        save(Plan(1,name,minutes[0],minutes[1],minutes[2],steps.toIntOrNull(),kmh),
+        val recorded = if (confirmed || years != initial.ageYears || ageDate == null) today else ageDate
+        save(Plan(name=name,strength=minutes[0],cardio=minutes[1],focus=minutes[2],
+            stepGoal=steps.toIntOrNull(),baselineSpeed=kmh,heightCm=cm,
+            ageYears=years,ageRecorded=recorded.toString(),trainingDays=days),
             kg?.let { Weight(time,(it*100).roundToInt(),time,"Manuell") },scale)
+    }
+    BackHandler(goals) { if (!busy) goals=false }
+    if (!goals) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=12.dp),
+            verticalArrangement=Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("Dein Profil",Modifier.weight(1f),fontSize=28.sp,fontWeight=FontWeight.Bold)
+                if (editing) TextButton(onClick=cancel,enabled=!busy) { Text("Abbrechen") }
+                else Detail("1  /  2",mint)
+            }
+            if (existing != null && !editing) Detail("Ergänze dein Profil. Dein Plan und deine bisherigen Einheiten bleiben erhalten.")
+            Tile {
+                Detail("KÖRPERDATEN   /   PFLICHTFELDER",mint)
+                NumberField("Körpergröße in cm",height,Modifier.fillMaxWidth(),decimal=true,
+                    invalid=height.isNotEmpty() && badHeight) { height=it }
+                if (height.isNotEmpty() && badHeight) Detail("Bitte 30 bis 280 cm eingeben, z. B. 175,5.",pink)
+                NumberField("Alter in Jahren",age,Modifier.fillMaxWidth(),
+                    invalid=age.isNotEmpty() && badAge) { age=it }
+                if (age.isNotEmpty() && badAge) Detail("Bitte 1 bis 125 volle Jahre eingeben.",pink)
+                if (ageDate != null && years == initial.ageYears && !confirmed) {
+                    Detail("Altersangabe vom " + ageDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
+                    if (ageDate.plusYears(1) <= today)
+                        TextButton(onClick={ confirmed=true }) { Text("Alter für heute bestätigen") }
+                }
+                Detail("Dein Geburtsdatum bleibt privat. Aktualisiere das Alter nach deinem Geburtstag.")
+            }
+            Tile {
+                Detail("TRAININGSTAGE   /   OPTIONAL",lilac)
+                Text("Wie oft möchtest du trainieren?",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    OutlinedButton(onClick={ days=(days ?: 1)-1 },enabled=(days ?: 0)>1) { Text("−") }
+                    Text(days?.let { "$it / 7 Tage" } ?: "Offen",Modifier.weight(1f),
+                        textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    OutlinedButton(onClick={ days=(days ?: 0)+1 },enabled=(days ?: 0)<7) { Text("+") }
+                }
+                Detail("Mehrere Einheiten am selben Tag zählen einmal. Die Level hängen nur von deinen Minuten ab.")
+                if (days != null) TextButton(onClick={ days=null }) { Text("Tagesziel entfernen") }
+            }
+            Button(onClick={ goals=true },enabled=!busy && !badAge && !badHeight,
+                modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Weiter zu Zielen & Gewicht") }
+            if (editing) OutlinedButton(onClick={ submit(false) },
+                enabled=!busy && !badAge && !badHeight && invalid.isEmpty() && mass.isEmpty(),
+                modifier=Modifier.fillMaxWidth()) { Text("Änderungen speichern") }
+            if (error.isNotEmpty()) Text(error,color=pink)
+            Detail("Nur auf diesem Gerät gespeichert. Deine Angaben ändern keine Messwerte.")
+        }
+        return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=12.dp),
         verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text(if (existing == null) "Dein Start" else "Einstellungen",Modifier.weight(1f),
+            Text(if (editing) "Einstellungen" else "Dein Plan",Modifier.weight(1f),
                 fontSize=26.sp,fontWeight=FontWeight.Bold)
-            TextButton(onClick=cancel,enabled=!busy) { Text(if (existing==null) "Überspringen" else "Abbrechen") }
+            TextButton(onClick={ goals=false },enabled=!busy) { Text("Zurück zum Profil") }
         }
         Tile {
             Detail("01   /   DEIN ZIEL",mint)
@@ -96,7 +162,7 @@ fun Setup(existing: Plan?, latest: Weight?, busy: Boolean, error: String, cancel
         }
         if (invalid.isNotEmpty() || error.isNotEmpty()) Text(invalid.ifEmpty { error },color=pink)
         Button({ submit(false) },Modifier.fillMaxWidth().heightIn(min=52.dp),enabled=!busy && invalid.isEmpty()) {
-            Text("Ziel speichern")
+            Text("Profil & Ziel speichern")
         }
         OutlinedButton({ submit(true) },Modifier.fillMaxWidth(),enabled=!busy && invalid.isEmpty() && mass.isEmpty()) {
             Text("Speichern & mit S200 wiegen")

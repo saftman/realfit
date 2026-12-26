@@ -4,6 +4,7 @@ Use a test installation. Record the build commit, OS version, firmware and pass/
 
 ## Pixel 9a
 
+- [ ] Check the two-step setup, decimal height input and age validation. Save the profile, reopen it and edit age. Confirm existing workouts survive an upgrade. Multiple sessions on one day should count as a single active day.
 - [ ] Launch offline. Deny each optional permission. Check that the timer works without GPS, BLE or step access.
 - [ ] Enable step reading and check that Health Connect has a source. Compare a settled local-day total in both apps. Walk a manually counted segment with the screen locked. Compare the change after synchronization and separately note source discrepancies.
 - [ ] Repeat after opening the app twice, with a second overlapping source and after midnight. Require agreement with the aggregate, no additive duplicates and no previous-day carryover. Revoke permission and check the cached timestamp and warning.

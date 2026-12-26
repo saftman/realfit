@@ -5,13 +5,13 @@
 
 An offline fitness journal for Android 14 and newer. Track your day, record a session and see how time spent on strength, cardio and focus adds up. No account, ads, subscription, analytics or Internet permission. The current interface is in German.
 
-**Development build · 0.1.0-dev** — Physical device acceptance is pending. Do not rely on this build for medical decisions. See [project status](PROJECT_STATUS.md), [hardware checks](docs/HARDWARE.md) and [release gates](ROADMAP.md).
+**Development build · 0.1.0-dev.2** — Physical device acceptance is pending. Do not rely on this build for medical decisions. See [project status](PROJECT_STATUS.md), [hardware checks](docs/HARDWARE.md) and [release gates](ROADMAP.md).
 
 ## Inside the app
 
-| Set a goal | Choose a discipline | Record a workout | Connect devices |
-|:---:|:---:|:---:|:---:|
-| ![Settings with weekly targets and optional baseline inputs](docs/screenshots/setup.png) | ![Dashboard with three level rings and Focus selected](docs/screenshots/today.png) | ![Active Cardio timer with a save button](docs/screenshots/training.png) | ![Disconnected heart monitor and experimental S200 controls](docs/screenshots/devices.png) |
+| Profile | Set a goal | Choose a discipline | Record a workout | Connect devices |
+|:---:|:---:|:---:|:---:|:---:|
+| ![Height, age and optional training days](docs/screenshots/profile.png) | ![Weekly targets and optional baseline inputs](docs/screenshots/setup.png) | ![Dashboard with three level rings and Focus selected](docs/screenshots/today.png) | ![Active Cardio timer with a save button](docs/screenshots/training.png) | ![Disconnected heart monitor and experimental S200 controls](docs/screenshots/devices.png) |
 
 Android 16 emulator, dark mode. Captured from a local documentation build with screen capture enabled. No personal data or simulated sensor readings. Distributed builds protect the main screen against capture.
 
@@ -19,7 +19,7 @@ Android 16 emulator, dark mode. Captured from a local documentation build with s
 
 Download **REALFIT-debug** from a successful [Android workflow](https://github.com/saftman/realfit/actions/workflows/android.yml), unzip and install the APK on a test phone. GitHub may require sign-in for artifacts. Debug signatures differ between build machines. Android can reject an update from another signer. Uninstalling or clearing storage **erases local history**.
 
-1. Select an editable plan, optionally log a fresh weight, enter a reference speed or set a daily step target. Skip to use Balance. Revisit **Einstellungen** anytime. Open **Heute → Schritte freigeben** to allow step reading. Health Connect must have a step source, such as supported on-device tracking or a connected app.
+1. Enter your height in centimeters and age in whole years. Optionally select how many days per week you want to train. Continue to your editable plan. You can log a fresh weight, enter a reference speed or set a daily step target. Revisit **Einstellungen** anytime. Open **Heute → Schritte freigeben** to allow step reading. Health Connect must have a step source, such as supported on-device tracking or a connected app.
 2. Open **Geräte → BLE-Geräte suchen** with the belt awake. Pick the advertised name. A live reading requires a standard Heart Rate Service. The app retries lost connections until disconnected or the service ends. Use **Brustgurt trennen** when done, including after a workout.
 3. Choose **Kraft**, **Cardio** or **Fokus** under **Heute**. Optionally enable precise GPS before starting. Use **Beenden & speichern** to finish. Open **Verlauf** to review daily counts, confirmed weights, workout summaries and available offline traces.
 4. For the experimental scale, read [the S200 prerequisites](docs/HARDWARE.md#xiaomi-smart-scale-s200) first. Only the authenticated final record is saved during an active weighing session.
@@ -37,6 +37,8 @@ Download **REALFIT-debug** from a successful [Android workflow](https://github.c
 GPS speed is estimated from recorded distance divided by full session duration, including stops. The summary divides total recorded distance by total time across completed sessions with usable distance. A manually entered baseline is shown separately. Manual weigh-ins are labeled and never attributed to the scale.
 
 ## Goals that change with your week
+
+Your local profile stores height, age and the date the age was entered. Update your age after your birthday. A reminder appears after one year. No birth date is collected. These fields do not change sensor readings or estimate body composition. The optional training-day goal counts each local day with a completed, positive-duration session once, independently of levels.
 
 Pick Balance, Sixpack, Endurance, Strength or Focus and adjust the example minutes for each discipline. Every completed workout counts on its local start date. Today and the preceding six calendar days count toward levels. Older workouts remain in history. Levels can fall when a workout leaves the window or when you raise your targets.
 

@@ -27,8 +27,13 @@ data class Weight(@PrimaryKey val time: Long, val hundredths: Int, val received:
 @Entity
 data class Plan(@PrimaryKey val id: Int = 1, val name: String = "Balance",
     val strength: Int = 60, val cardio: Int = 60, val focus: Int = 30,
-    val stepGoal: Int? = null, val baselineSpeed: Double? = null) {
+    val stepGoal: Int? = null, val baselineSpeed: Double? = null,
+    val heightCm: Double? = null, val ageYears: Int? = null,
+    val ageRecorded: String? = null, val trainingDays: Int? = null) {
     fun targets() = listOf(strength,cardio,focus)
+    fun profileComplete() = heightCm != null && heightCm in 30.0..280.0 &&
+        ageYears != null && ageYears in 1..125 && ageRecorded != null &&
+        (trainingDays == null || trainingDays in 1..7)
 }
 
 @Entity
@@ -45,6 +50,7 @@ interface Journal {
     suspend fun plan(): Plan?
     @Upsert suspend fun save(plan: Plan)
     @Transaction suspend fun configure(plan: Plan, weight: Weight?) {
+        require(plan.profileComplete())
         save(plan)
         if (weight != null) check(save(weight) != -1L)
     }
@@ -72,7 +78,7 @@ interface Journal {
 }
 
 @Database(entities = [Workout::class, Beat::class, Fix::class, Weight::class, Day::class, Plan::class],
-    version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)])
+    version = 3, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)])
 abstract class Store : RoomDatabase() {
     abstract fun journal(): Journal
     companion object {
