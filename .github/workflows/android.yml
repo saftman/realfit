@@ -28,7 +28,7 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - name: Assemble, run unit tests and lint
         run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug --continue
-      - name: Test nightly merge policy
+      - name: Test contributor tables and nightly merge policy
         run: python3 -m unittest discover -s .github/scripts
       - name: Upload debug APK
         if: github.event_name != 'schedule'

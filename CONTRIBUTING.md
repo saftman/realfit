@@ -11,6 +11,14 @@ Start with [the roadmap](ROADMAP.md) and [open issues](https://github.com/saftma
 
 By submitting, you confirm you have the right to contribute under GPL-3.0-only. Preserve third-party license notices. For private reports follow [SECURITY.md](SECURITY.md).
 
+## Contributor assignment and recognition
+
+Check existing pull requests and issue comments before starting. Comment with your plan and wait for assignment to avoid overlapping work. If you need to step away, leave an update so someone else can help.
+
+Use a closing reference such as `Fixes #16` in the PR description when the change resolves an issue. Use `Related to #16` for partial work. Merged PR authors appear automatically in the [README](README.md#contributors) and [contributor table](CONTRIBUTORS.md). Please leave the generated sections untouched.
+
+First pull requests receive the `first-contribution` label. GitHub may ask a maintainer to start CI on a first-time fork. Keep fixes on the same branch. Maintainers should preserve authorship on squash merges and add agreed co-author trailers where appropriate.
+
 ## Level thresholds
 
 Levels track **finished** workout time per discipline in seconds over the last seven local calendar days. They describe adherence to a chosen plan. Start dates determine which sessions count. Older sessions can drop out of the window, reducing the level without deleting history.

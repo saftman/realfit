@@ -1,4 +1,5 @@
 ## Problem and linked issue
+<!-- Use "Fixes #123" for completed work or "Related to #123" for partial progress. -->
 
 ## Approach and trade-offs
 

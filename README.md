@@ -59,6 +59,14 @@ On Windows use `gradlew.bat`. The first build downloads dependencies. The app ru
 
 Start with [first contributions](https://github.com/saftman/realfit/issues?q=is%3Aopen+label%3A%22good+first+issue%22), [hardware testing](https://github.com/saftman/realfit/issues?q=is%3Aopen+label%3A%22hardware+test%22) or the [v0.1.0 milestone](https://github.com/saftman/realfit/milestone/1). See [how nightly checks work](docs/NIGHTLY.md).
 
+## Contributors
+
+Thank you to everyone improving REALFIT. See [all contributors and credit rules](CONTRIBUTORS.md).
+
+<!-- contributors:start -->
+[Browse merged contributions](https://github.com/saftman/realfit/pulls?q=is%3Apr+is%3Amerged)
+<!-- contributors:end -->
+
 ## Code map
 
 In [the Kotlin package](app/src/main/java/dev/saftman/realfit), MainActivity, Panels and Charts hold the Compose UI. Sources handles Health Connect and bounded BLE discovery. Recorder owns the foreground session, GPS and heart stream. Ble serializes GATT operations. Scale handles authenticated weighing. Metrics contains signal and level logic. Store defines the local Room journal. [Unit tests](app/src/test/java/dev/saftman/realfit) use synthetic fixtures only.

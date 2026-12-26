@@ -1,0 +1,38 @@
+name: First contribution
+on:
+  pull_request_target:
+    types: [opened]
+    branches: [main]
+
+permissions:
+  pull-requests: read
+  issues: write
+
+jobs:
+  welcome:
+    if: github.repository == 'saftman/realfit' && github.event.pull_request.user.type == 'User' && github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # No checkout or execution of PR code. Read only GitHub-issued identifiers.
+      - name: Recognize the first pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+        run: |
+          set -euo pipefail
+          first=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=all&per_page=100" \
+            | jq --argjson author "$AUTHOR_ID" '[.[][] | select(.user.id == $author) | .number] | min')
+          if [[ "$first" != "$PR" ]]; then exit 0; fi
+          endpoint="repos/$GITHUB_REPOSITORY/issues/$PR"
+          gh api -X POST "$endpoint/labels" -f 'labels[]=first-contribution' --silent
+          marker='<!-- realfit:first-contribution -->'
+          count=$(gh api --paginate --slurp "$endpoint/comments?per_page=100" \
+            | jq --arg marker "$marker" '[.[][] | select(.user.login == "github-actions[bot]" and (.body | contains($marker)))] | length')
+          if [[ "$count" == 0 ]]; then
+            gh api -X POST "$endpoint/comments" --silent -f "body=$marker
+          Thanks for your first REALFIT pull request! A maintainer will review it. If a check fails, push the fix to this branch. Please keep health data, routes, Bluetooth identifiers and keys out of logs and screenshots.
+
+          Once merged, your contribution appears in the [contributor table](https://github.com/saftman/realfit/blob/main/CONTRIBUTORS.md). Use a closing reference only when your change fully resolves the issue."
+          fi

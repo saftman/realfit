@@ -1,0 +1,84 @@
+# Adapted from saftman/streamkit (MIT, see .github/scripts/StreamKit-LICENSE.txt).
+name: Update Contributors
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-contributors
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'saftman/realfit' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Test contributor generator
+        run: python3 -m unittest discover -s .github/scripts -p test_contributors.py
+      - name: Update both credit tables
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/update_contributors.py
+          if git diff --quiet -- README.md CONTRIBUTORS.md; then
+            echo "Both contributor tables are current." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --check
+          base=$(git rev-parse HEAD)
+          branch="automation/contributors-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -- README.md CONTRIBUTORS.md
+          git commit -m "docs: update contributor tables"
+          head=$(git rev-parse HEAD)
+          git push origin "HEAD:refs/heads/$branch"
+          url=$(gh pr create --head "$branch" --base main \
+            --title "docs: update contributor tables" \
+            --body "Refresh README.md and CONTRIBUTORS.md from merged REALFIT contributions and linked issues.")
+          pr=${url##*/}
+          echo "Generated [PR #$pr]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+          # Only approve CI for our own freshly generated documentation commit.
+          run_id=""
+          for i in {1..30}; do
+            run_id=$(gh run list --workflow android.yml --event pull_request --branch "$branch" \
+              --commit "$head" --json databaseId --jq '.[0].databaseId // empty')
+            if [[ -n "$run_id" ]]; then break; fi
+            sleep 5
+          done
+          if [[ -z "$run_id" ]]; then
+            echo "::error::No Android CI run found for generated PR #$pr"
+            exit 1
+          fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id")
+          jq -e --arg head "$head" --arg repo "$GITHUB_REPOSITORY" \
+            '.head_sha == $head and .head_repository.full_name == $repo and .event == "pull_request"' <<< "$run"
+          if [[ $(jq -r '.conclusion' <<< "$run") == action_required ]]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/approve"
+            sleep 5
+          fi
+          gh run watch "$run_id" --interval 15 --exit-status
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$base"
+          python3 .github/scripts/update_contributors.py --check
+          gh pr merge "$pr" --squash --match-head-commit "$head"
+          if [[ $(gh pr view "$pr" --json state --jq .state) == MERGED &&
+                $(git ls-remote origin "refs/heads/$branch" | cut -f1) == "$head" ]]; then
+            git push origin --delete "$branch"
+          fi
