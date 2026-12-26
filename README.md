@@ -64,7 +64,11 @@ Start with [first contributions](https://github.com/saftman/realfit/issues?q=is%
 Thank you to everyone improving REALFIT. See [all contributors and credit rules](CONTRIBUTORS.md).
 
 <!-- contributors:start -->
-[Browse merged contributions](https://github.com/saftman/realfit/pulls?q=is%3Apr+is%3Amerged)
+_Generated automatically from merged pull requests through 2026-12-26. "Issues patched" counts unique issues linked with closing references such as `Fixes #12`._
+
+| Contributor | Merged PRs | Issues patched | Recent merged PRs |
+| --- | ---: | ---: | --- |
+| <img src="https://avatars.githubusercontent.com/u/110221789?u=0113515d2a2ef07da3132ba60bc8a03a9f338481&amp;v=4" width="32" height="32" alt=""> <a href="https://github.com/Song-d-s">@Song-d-s</a> | 1 | 1<br><sub><a href="https://github.com/saftman/realfit/issues/16">#16</a></sub> | <a href="https://github.com/saftman/realfit/pull/18">#18</a> |
 <!-- contributors:end -->
 
 ## Code map
