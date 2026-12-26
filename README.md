@@ -1,4 +1,4 @@
-# REALFIT
+﻿# REALFIT
 
 [![Android](https://github.com/saftman/realfit/actions/workflows/android.yml/badge.svg)](https://github.com/saftman/realfit/actions/workflows/android.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-86e5cd)](LICENSE)
@@ -6,6 +6,14 @@
 An offline fitness journal for Android 14 and newer. Track your day, record a session and see how time spent on strength, cardio and focus adds up. No account, ads, subscription, analytics or Internet permission. The current interface is in German.
 
 **Development build · 0.1.0-dev** — Physical device acceptance is pending. Do not rely on this build for medical decisions. See [project status](PROJECT_STATUS.md), [hardware checks](docs/HARDWARE.md) and [release gates](ROADMAP.md).
+
+## Inside the app
+
+| Choose a discipline | Record a workout | Connect devices |
+|:---:|:---:|:---:|
+| ![Dashboard with three level rings and Focus selected](docs/screenshots/today.png) | ![Active Cardio timer with a save button](docs/screenshots/training.png) | ![Disconnected heart monitor and experimental S200 controls](docs/screenshots/devices.png) |
+
+Android 16 emulator, dark mode. Captured from a local documentation build with screen capture enabled. No personal data or simulated sensor readings. Distributed builds protect the main screen against capture.
 
 ## Try it
 
@@ -38,6 +46,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 On Windows use `gradlew.bat`. The first build downloads dependencies. The app runs offline. CI uploads a debug APK and verification reports. No production signing material is required.
+
+## Join development
+
+Start with [first contributions](https://github.com/saftman/realfit/issues?q=is%3Aopen+label%3A%22good+first+issue%22), [hardware testing](https://github.com/saftman/realfit/issues?q=is%3Aopen+label%3A%22hardware+test%22) or the [v0.1.0 milestone](https://github.com/saftman/realfit/milestone/1). See [how nightly checks work](docs/NIGHTLY.md).
 
 ## Code map
 

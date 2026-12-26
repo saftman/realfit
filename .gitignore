@@ -11,3 +11,4 @@ local.properties
 .env*
 *.iml
 captures/
+__pycache__/

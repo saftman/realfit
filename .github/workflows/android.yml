@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '37 1 * * *'
 
 permissions:
   contents: read
@@ -26,7 +28,10 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - name: Assemble, run unit tests and lint
         run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug --continue
+      - name: Test nightly merge policy
+        run: python3 -m unittest discover -s .github/scripts
       - name: Upload debug APK
+        if: github.event_name != 'schedule'
         uses: actions/upload-artifact@v7
         with:
           name: REALFIT-debug
@@ -34,9 +39,30 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload reports
-        if: always()
+        if: failure() || github.event_name != 'schedule'
         uses: actions/upload-artifact@v7
         with:
           name: verification
           path: app/build/reports/
           retention-days: 7
+
+  nightly:
+    if: github.repository == 'saftman/realfit' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency: realfit-nightly
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Evaluate pull requests (manual runs are previews)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/nightly.py
