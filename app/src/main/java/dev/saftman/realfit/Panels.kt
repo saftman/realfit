@@ -105,7 +105,15 @@ fun Devices(live: Live) {
     }
 }
 
-fun LazyListScope.history(days: List<Day>, weights: List<Weight>, sessions: List<Summary>) {
+fun LazyListScope.history(days: List<Day>, weights: List<Weight>, sessions: List<Summary>, goal: Plan) {
+    val recorded = sessions.map { it.workout }.filter { it.finished && averageSpeed(it.meters,it.seconds) != null }
+    if (recorded.isNotEmpty() || goal.baselineSpeed != null) item { Tile {
+        Detail("GESCHWINDIGKEIT   /   GPS",mint)
+        val average = averageSpeed(recorded.sumOf { it.meters ?: 0.0 },recorded.sumOf { it.seconds })
+        if (average != null) Text("Ø ≈ ${speedText(average)}",fontSize=24.sp)
+        goal.baselineSpeed?.let { Detail("Startwert · manuell · ${speedText(it)}") }
+        Detail("Gesamtstrecke geteilt durch Trainingszeit inklusive Pausen. GPS-Lücken können den Schnitt senken.")
+    } }
     item { Detail("SCHRITTE   /   HEALTH CONNECT",mint) }
     item { Tile {
         if (days.isEmpty()) Detail("Noch keine Tageswerte.")
@@ -120,11 +128,11 @@ fun LazyListScope.history(days: List<Day>, weights: List<Weight>, sessions: List
             Detail("Abruf ${stamp(day.checked)}" + if (day.sources.isNotEmpty()) " · ${day.sources}" else "")
         }
     } }
-    item { Detail("GEWICHT   /   XIAOMI S200",lilac) }
+    item { Detail("GEWICHT   /   VERLAUF",lilac) }
     if (weights.isEmpty()) item { Detail("Noch keine bestätigte Messung.") }
     items(weights) { w -> Tile {
         Text("%.2f kg".format(w.hundredths/100.0),fontSize=22.sp)
-        Detail("Waage ${stamp(w.time)} · Empfang ${stamp(w.received)}")
+        Detail("${w.source} · ${stamp(w.time)}" + if (w.source=="S200") " · Empfang ${stamp(w.received)}" else "")
     } }
     item { Detail("TRAINING   /   PULS",pink) }
     if (sessions.isEmpty()) item { Detail("Starte deine erste Einheit unter Heute.") }
@@ -133,6 +141,7 @@ fun LazyListScope.history(days: List<Day>, weights: List<Weight>, sessions: List
         Text("${w.kind}   ·   ${clock(w.seconds)}",fontSize=20.sp)
         Detail(stamp(w.start) + if (!w.finished) " · Zwischenstand" else "")
         if (w.meters != null) Detail("GPS · ${distance(w.meters)} · ${s.fixes} Punkte")
+        averageSpeed(w.meters,w.seconds)?.let { Detail("Ø ≈ ${speedText(it)}") }
         Detail(s.mean?.let { "BLE · Ø ${it.roundToInt()} / max. ${s.peak} bpm" } ?: "Keine Pulsmessung")
         if (w.finished && (s.mean != null || s.fixes > 0)) Charts(w.start)
     } }

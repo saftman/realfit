@@ -21,7 +21,15 @@ data class Beat(
 data class Fix(val workout: Long, val time: Long, val lat: Double, val lon: Double, val accuracy: Float)
 
 @Entity
-data class Weight(@PrimaryKey val time: Long, val hundredths: Int, val received: Long)
+data class Weight(@PrimaryKey val time: Long, val hundredths: Int, val received: Long,
+    @ColumnInfo(defaultValue = "'S200'") val source: String = "S200")
+
+@Entity
+data class Plan(@PrimaryKey val id: Int = 1, val name: String = "Balance",
+    val strength: Int = 60, val cardio: Int = 60, val focus: Int = 30,
+    val stepGoal: Int? = null, val baselineSpeed: Double? = null) {
+    fun targets() = listOf(strength,cardio,focus)
+}
 
 @Entity
 data class Day(@PrimaryKey val date: String, val steps: Long?, val sources: String, val checked: Long)
@@ -33,6 +41,13 @@ data class Summary(
 
 @Dao
 interface Journal {
+    @Query("SELECT * FROM Plan WHERE id=1")
+    suspend fun plan(): Plan?
+    @Upsert suspend fun save(plan: Plan)
+    @Transaction suspend fun configure(plan: Plan, weight: Weight?) {
+        save(plan)
+        if (weight != null) check(save(weight) != -1L)
+    }
     @Upsert suspend fun save(day: Day)
     @Upsert suspend fun save(session: Workout)
     @Insert suspend fun save(beat: Beat)
@@ -56,7 +71,8 @@ interface Journal {
     suspend fun route(start: Long): List<Fix>
 }
 
-@Database(entities = [Workout::class, Beat::class, Fix::class, Weight::class, Day::class], version = 1)
+@Database(entities = [Workout::class, Beat::class, Fix::class, Weight::class, Day::class, Plan::class],
+    version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class Store : RoomDatabase() {
     abstract fun journal(): Journal
     companion object {

@@ -70,7 +70,8 @@ class Privacy : ComponentActivity() {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent { Theme { Dashboard() } }
     }
@@ -83,6 +84,41 @@ class MainActivity : ComponentActivity() {
         val sessions by remember { db.sessions() }.collectAsStateWithLifecycle(emptyList())
         val live by current.collectAsStateWithLifecycle()
         var page by rememberSaveable { mutableIntStateOf(0) }
+        var plan by remember { mutableStateOf<Plan?>(null) }
+        var loaded by remember { mutableStateOf(false) }
+        var settings by rememberSaveable { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(false) }
+        var error by remember { mutableStateOf("") }
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(Unit) {
+            plan = db.plan()
+            loaded = true
+        }
+        if (!loaded) return
+        fun configure(value: Plan, weight: Weight?, scale: Boolean) {
+            if (busy) return
+            busy = true
+            scope.launch {
+                try {
+                    db.configure(value,weight)
+                    plan=value
+                    settings=false
+                    page=if (scale) 2 else 0
+                    error=""
+                } catch (_: Exception) { error="Speichern fehlgeschlagen. Bitte erneut versuchen." }
+                finally { busy=false }
+            }
+        }
+        if (settings || plan == null) {
+            BackHandler(settings) { if (!busy) settings=false }
+            Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
+                Setup(plan,weights.firstOrNull(),busy,error,{
+                    if (plan == null) configure(Plan(),null,false) else settings=false
+                },::configure)
+            }
+            return
+        }
+        val goal = plan ?: return
         var selected by rememberSaveable { mutableIntStateOf(0) }
         var gps by rememberSaveable { mutableStateOf(false) }
         var status by remember { mutableStateOf("Verbindung wird geprüft …") }
@@ -115,6 +151,11 @@ class MainActivity : ComponentActivity() {
                 warning = "Präzisen Standort erlauben oder GPS ausschalten."
             else start()
         }
+        val totals = remember(sessions,today) {
+            kinds.map { kind -> weeklySeconds(sessions.map { it.workout },kind,today) }
+        }
+        val levels = totals.mapIndexed { i, t -> level(t,goal.targets()[i]) }
+        val overall = levels.minOf { it.number }
         val tabs = listOf("Heute","Verlauf","Geräte")
         BackHandler(page != 0) { page=0 }
         Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal=18.dp)) {
@@ -122,7 +163,7 @@ class MainActivity : ComponentActivity() {
                 Text("REAL",fontWeight=FontWeight.Black,fontSize=24.sp,letterSpacing=1.sp)
                 Text("FIT",color=mint,fontWeight=FontWeight.Black,fontSize=24.sp,letterSpacing=1.sp)
                 Spacer(Modifier.weight(1f))
-                Text(today.format(DateTimeFormatter.ofPattern("EEE, d. MMM")),color=muted)
+                TextButton(onClick={ settings=true }) { Text("Einstellungen") }
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(panel).padding(4.dp)) {
                 tabs.forEachIndexed { index, title ->
@@ -138,6 +179,7 @@ class MainActivity : ComponentActivity() {
                 Tile(tint=mint) {
                     Text("${w.kind}   /   ${clock(w.seconds)}",fontWeight=FontWeight.Bold,fontSize=22.sp)
                     Detail("${live.gps}   ·   ${distance(w.meters)}   ·   ${live.pulse?.bpm ?: "–"} bpm")
+                    averageSpeed(w.meters,w.seconds)?.let { Detail("GPS · Ø ≈ ${speedText(it)}") }
                     Button(onClick={ startService(Intent(this@MainActivity,Recorder::class.java).setAction("finish")) }) {
                         Text("Beenden & speichern")
                     }
@@ -151,8 +193,15 @@ class MainActivity : ComponentActivity() {
                             item {
                                 val day = days.firstOrNull { it.date == today.toString() }
                                 Tile {
-                                    Detail("SCHRITTE   /   HEUTE",mint)
+                                    Detail("SCHRITTE   /   " + today.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")),mint)
                                     Text(day?.steps?.let { "%,d".format(it) } ?: "—",fontSize=42.sp,fontWeight=FontWeight.Black)
+                                    goal.stepGoal?.let { target ->
+                                        Detail("Tagesziel · %,d Schritte".format(target))
+                                        day?.steps?.let { steps ->
+                                            LinearProgressIndicator(progress={ (steps.toFloat()/target).coerceIn(0f,1f) },
+                                                modifier=Modifier.fillMaxWidth(),trackColor=night)
+                                        }
+                                    }
                                     Detail(status + (day?.let { " · Stand " + stamp(it.checked).takeLast(8) } ?: ""))
                                     if (status != "Health Connect") {
                                         TextButton(onClick={
@@ -162,18 +211,20 @@ class MainActivity : ComponentActivity() {
                                     } else if (day?.steps == null) Detail("Noch keine Schritte von Health Connect verfügbar.")
                                 }
                             }
-                            item { Detail("TRAINING   /   DISZIPLIN WÄHLEN") }
+                            item {
+                                Text("${goal.name}   /   Level $overall von 4",fontSize=20.sp,fontWeight=FontWeight.Bold)
+                                Detail(if (overall==4) "Wochenziel erreicht" else "Letzte 7 Tage · niedrigstes Level zählt",mint)
+                            }
                             items(3) { i ->
-                                val total = sessions.filter { it.workout.finished && it.workout.kind == kinds[i] }
-                                    .sumOf { it.workout.seconds }
-                                val l = level(total)
+                                val total = totals[i]
+                                val l = levels[i]
                                 val tint = colors[i]
                                 val chosen = selected == i
                                 Tile(Modifier.clickable { selected=i },if (chosen) tint else null) {
                                     Row(verticalAlignment=Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(kinds[i],color=tint,fontSize=21.sp,fontWeight=FontWeight.Bold)
-                                            Detail("Level ${l.number}/4   ·   ${total/60} min")
+                                            Detail("Level ${l.number}/4   ·   ${total/60} / ${goal.targets()[i]} min")
                                         }
                                         Ring(i,tint,l.fraction)
                                     }
@@ -196,16 +247,16 @@ class MainActivity : ComponentActivity() {
                                             else arrayOf(POST_NOTIFICATIONS))
                                     },modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text("${kinds[selected]} starten") }
                                 }
-                                Detail("Level je Disziplin bei 0, 30, 120 und 300 abgeschlossenen Trainingsminuten.")
+                                Detail("Level bei 0 %, 10 %, 40 % und 100 % deiner Zielzeit. Nach sieben Tagen fallen Einheiten aus der Wertung.")
                             }
                             item { Heart(live) }
                             item { Tile {
-                                Detail("GEWICHT   /   XIAOMI S200",lilac)
+                                Detail("GEWICHT   /   ${weights.firstOrNull()?.source ?: "—"}",lilac)
                                 Text(weights.firstOrNull()?.let { "%.2f kg".format(it.hundredths/100.0) } ?: "— kg",fontSize=24.sp)
                                 Detail(weights.firstOrNull()?.let { stamp(it.time) } ?: "Noch keine Messung")
                             } }
                         }
-                        1 -> history(days,weights,sessions)
+                        1 -> history(days,weights,sessions,goal)
                         else -> {
                             item { Heart(live) }
                             item { Devices(live) }

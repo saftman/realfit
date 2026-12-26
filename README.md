@@ -9,9 +9,9 @@ An offline fitness journal for Android 14 and newer. Track your day, record a se
 
 ## Inside the app
 
-| Choose a discipline | Record a workout | Connect devices |
-|:---:|:---:|:---:|
-| ![Dashboard with three level rings and Focus selected](docs/screenshots/today.png) | ![Active Cardio timer with a save button](docs/screenshots/training.png) | ![Disconnected heart monitor and experimental S200 controls](docs/screenshots/devices.png) |
+| Set a goal | Choose a discipline | Record a workout | Connect devices |
+|:---:|:---:|:---:|:---:|
+| ![Settings with weekly targets and optional baseline inputs](docs/screenshots/setup.png) | ![Dashboard with three level rings and Focus selected](docs/screenshots/today.png) | ![Active Cardio timer with a save button](docs/screenshots/training.png) | ![Disconnected heart monitor and experimental S200 controls](docs/screenshots/devices.png) |
 
 Android 16 emulator, dark mode. Captured from a local documentation build with screen capture enabled. No personal data or simulated sensor readings. Distributed builds protect the main screen against capture.
 
@@ -19,7 +19,7 @@ Android 16 emulator, dark mode. Captured from a local documentation build with s
 
 Download **REALFIT-debug** from a successful [Android workflow](https://github.com/saftman/realfit/actions/workflows/android.yml), unzip and install the APK on a test phone. GitHub may require sign-in for artifacts. Debug signatures differ between build machines. Android can reject an update from another signer. Uninstalling or clearing storage **erases local history**.
 
-1. Open **Heute → Schritte freigeben**. Allow only step reading. Health Connect must have a step source, such as supported on-device tracking or a connected app.
+1. Select an editable plan, optionally log a fresh weight, enter a reference speed or set a daily step target. Skip to use Balance. Revisit **Einstellungen** anytime. Open **Heute → Schritte freigeben** to allow step reading. Health Connect must have a step source, such as supported on-device tracking or a connected app.
 2. Open **Geräte → BLE-Geräte suchen** with the belt awake. Pick the advertised name. A live reading requires a standard Heart Rate Service. The app retries lost connections until disconnected or the service ends. Use **Brustgurt trennen** when done, including after a workout.
 3. Choose **Kraft**, **Cardio** or **Fokus** under **Heute**. Optionally enable precise GPS before starting. Use **Beenden & speichern** to finish. Open **Verlauf** to review daily counts, confirmed weights, workout summaries and available offline traces.
 4. For the experimental scale, read [the S200 prerequisites](docs/HARDWARE.md#xiaomi-smart-scale-s200) first. Only the authenticated final record is saved during an active weighing session.
@@ -34,7 +34,13 @@ Download **REALFIT-debug** from a successful [Android workflow](https://github.c
 | Route | Android GPS fixes during an opted-in foreground workout. Local trace, no map tiles. | Distance is estimated. Rejects stale fixes, accuracy worse than 25 m and implausible jumps. Gaps over 30 s are excluded. Indoor drift remains possible. |
 | Weight | S200 device timestamp, local receipt time and hundredths of kg. | Experimental. No body composition estimates. No automatic attribution among household members. |
 
-Each discipline has four levels at **0, 30, 120 and 300 completed minutes**. The ring shows progress within the current level. Time is summed in seconds before rounding. Interrupted checkpoints stay out of totals. These levels describe logged time only.
+GPS speed is estimated from recorded distance divided by full session duration, including stops. The summary divides total recorded distance by total time across completed sessions with usable distance. A manually entered baseline is shown separately. Manual weigh-ins are labeled and never attributed to the scale.
+
+## Goals that change with your week
+
+Pick Balance, Sixpack, Endurance, Strength or Focus and adjust the example minutes for each discipline. Every completed workout counts on its local start date. Today and the preceding six calendar days count toward levels. Older workouts remain in history. Levels can fall when a workout leaves the window or when you raise your targets.
+
+Each discipline advances at **0%, 10%, 40% and 100%** of its target. The ring shows progress within that level. The overall level is the lowest of the three. Level 4 means all training goals are met. Daily steps are tracked separately. The Sixpack preset describes a training schedule only. The app cannot determine muscle visibility or body composition.
 
 ## Build from source
 

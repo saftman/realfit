@@ -5,6 +5,30 @@ import org.junit.Test
 import org.bouncycastle.crypto.InvalidCipherTextException
 
 class TestMetrics {
+    @Test fun personalGoal() {
+        assertEquals(1,level(359,60).number)
+        assertEquals(2,level(360,60).number)
+        assertEquals(3,level(1440,60).number)
+        assertEquals(4,level(3600,60).number)
+        assertEquals(3,level(3600,90).number)
+    }
+
+    @Test fun rollingWindowDropsOldSessionsAcrossDst() {
+        val zone = java.time.ZoneId.of("Europe/Vienna")
+        val today = java.time.LocalDate.of(2026,3,31)
+        val start = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+        val w = Workout(start,"Cardio",3600,null,null,true)
+        val list = listOf(w,w.copy(start=start-1),w.copy(kind="Fokus"),w.copy(finished=false))
+        assertEquals(3600L,weeklySeconds(list,"Cardio",today,zone))
+        assertEquals(0L,weeklySeconds(list,"Cardio",today.plusDays(1),zone))
+    }
+
+    @Test fun speedNeedsDistanceAndTime() {
+        assertNull(averageSpeed(null,300))
+        assertNull(averageSpeed(10.0,0))
+        assertNull(averageSpeed(0.0,15))
+        assertEquals(12.0,averageSpeed(1000.0,300)!!,0.00001)
+    }
     @Test fun eightBit() = assertEquals(Pulse(77, emptyList()),parsePulse(byteArrayOf(0,77)))
     @Test fun unsigned() = assertEquals(190,parsePulse(byteArrayOf(0,-66))?.bpm)
     @Test fun contactMissing() = assertNull(parsePulse(byteArrayOf(4,77)))

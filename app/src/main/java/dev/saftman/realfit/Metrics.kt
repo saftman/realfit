@@ -43,10 +43,23 @@ class RrWindow {
 
 data class Level(val number: Int, val fraction: Float, val remaining: Long)
 
-fun level(seconds: Long): Level {
-    val bounds = listOf(0L, 1800L, 7200L, 18000L)
+fun level(seconds: Long, minutes: Int = 300): Level {
+    require(minutes in 1..10080)
+    val bounds = listOf(0L, minutes * 6L, minutes * 24L, minutes * 60L)
     val index = bounds.indexOfLast { seconds >= it }.coerceAtLeast(0)
     val target = bounds.getOrNull(index + 1) ?: return Level(4, 1f, 0)
     return Level(index + 1, (seconds - bounds[index]).coerceAtLeast(0).toFloat() /
         (target - bounds[index]), target - seconds)
+}
+
+fun averageSpeed(meters: Double?, seconds: Long): Double? =
+    if (meters == null || !meters.isFinite() || meters <= 0 || seconds <= 0) null
+    else meters * 3.6 / seconds
+
+fun weeklySeconds(workouts: List<Workout>, kind: String, today: java.time.LocalDate,
+                  zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long {
+    val start = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+    val end = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    return workouts.filter { it.finished && it.kind == kind && it.start in start until end }
+        .sumOf { it.seconds }
 }

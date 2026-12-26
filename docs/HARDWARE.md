@@ -8,7 +8,8 @@ Use a test installation. Record the build commit, OS version, firmware and pass/
 - [ ] Enable step reading and check that Health Connect has a source. Compare a settled local-day total in both apps. Walk a manually counted segment with the screen locked. Compare the change after synchronization and separately note source discrepancies.
 - [ ] Repeat after opening the app twice, with a second overlapping source and after midnight. Require agreement with the aggregate, no additive duplicates and no previous-day carryover. Revoke permission and check the cached timestamp and warning.
 - [ ] Start Cardio outdoors with precise GPS. Walk a measured loop, lock the screen, return via notification, finish and reopen. Compare elapsed time to a stopwatch and estimated distance to the reference. Investigate errors above 5% on a clear 1 km course. Review route gaps and stop behavior.
-- [ ] Complete a timer session per discipline. Verify 30 accumulated minutes advances only that category. Interrupt a separate session and check its checkpoint is excluded.
+- [ ] Set every target to one minute. Record a full minute per discipline. Verify overall level 4 only after all three finish. Raise one target to force a drop and verify the journal stays intact. Interrupt a separate session and check its checkpoint is excluded.
+- [ ] Save an optional manual weight and speed baseline, restart, and confirm the sources stay separate from GPS and scale readings. Check average speed against estimated km divided by elapsed hours.
 - [ ] Compare screen-off battery use for timer, BLE and GPS. Check the sensor indicator after finish and explicitly disconnect the belt.
 
 ## COOSPO H6M

@@ -13,9 +13,9 @@ By submitting, you confirm you have the right to contribute under GPL-3.0-only. 
 
 ## Level thresholds
 
-Levels track cumulative **finished** workout time per discipline in seconds — they are progress counters, not a fitness assessment or health rating.
+Levels track **finished** workout time per discipline in seconds over the last seven local calendar days. They describe adherence to a chosen plan. Start dates determine which sessions count. Older sessions can drop out of the window, reducing the level without deleting history.
 
-In [`level(seconds)`](app/src/main/java/dev/saftman/realfit/Metrics.kt), the thresholds are `0`, `1800`, `7200`, and `18000` seconds (`0`, `30`, `120`, and `300` minutes):
+In [`level(seconds, minutes)`](app/src/main/java/dev/saftman/realfit/Metrics.kt), thresholds are 0%, 10%, 40% and 100% of the chosen minutes. The overall level is the minimum across all disciplines. This worked example uses a custom 300-minute target.
 
 | Level | Finished seconds | Finished minutes | Next threshold |
 | --- | --- | --- | --- |
@@ -30,4 +30,4 @@ Worked examples:
 - **Interrupted workout:** In [`MainActivity.kt`](app/src/main/java/dev/saftman/realfit/MainActivity.kt), `total` only sums sessions where `workout.finished` is `true` for that discipline. An unfinished or interrupted workout does not count toward the total or level.
 - **Maximum level:** At `18000` s (`300` min) or higher (for example `90000` s), `level(seconds)` returns `Level(4, 1f, 0)` with no further target.
 
-See the Kotlin unit tests in [`TestMetrics.kt`](app/src/test/java/dev/saftman/realfit/TestMetrics.kt) (`levels`).
+See the Kotlin unit tests in [`TestMetrics.kt`](app/src/test/java/dev/saftman/realfit/TestMetrics.kt) (`levels`, `personalGoal` and `rollingWindowDropsOldSessionsAcrossDst`).
