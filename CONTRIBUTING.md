@@ -10,3 +10,24 @@ Start with [the roadmap](ROADMAP.md) and [open issues](https://github.com/saftma
 6. Open a pull request linking the issue. Include expected behavior for missing permissions, interruptions and missing measurements.
 
 By submitting, you confirm you have the right to contribute under GPL-3.0-only. Preserve third-party license notices. For private reports follow [SECURITY.md](SECURITY.md).
+
+## Level thresholds
+
+Levels track cumulative **finished** workout time per discipline in seconds — they are progress counters, not a fitness assessment or health rating.
+
+In [`level(seconds)`](app/src/main/java/dev/saftman/realfit/Metrics.kt), the thresholds are `0`, `1800`, `7200`, and `18000` seconds (`0`, `30`, `120`, and `300` minutes):
+
+| Level | Finished seconds | Finished minutes | Next threshold |
+| --- | --- | --- | --- |
+| 1 | `0–1799` | `0` to under `30` min | `1800` s (`30` min) |
+| 2 | `1800–7199` | `30` to under `120` min | `7200` s (`120` min) |
+| 3 | `7200–17999` | `120` to under `300` min | `18000` s (`300` min) |
+| 4 | `18000+` | `300+` min (max) | none (`fraction = 1f`, `remaining = 0`) |
+
+Worked examples:
+
+- **Partial minutes:** `level(seconds)` computes progress from exact seconds, while the UI displays whole minutes via integer division (`total / 60`). At `900` s (`15` min), it returns `Level(number=1, fraction=0.5f, remaining=900)`. At `1799` s (`29` min `59` s), the UI shows `29 min`, Level 1 stays active with `1` second remaining, and the next second (`1800` s) advances to Level 2.
+- **Interrupted workout:** In [`MainActivity.kt`](app/src/main/java/dev/saftman/realfit/MainActivity.kt), `total` only sums sessions where `workout.finished` is `true` for that discipline. An unfinished or interrupted workout does not count toward the total or level.
+- **Maximum level:** At `18000` s (`300` min) or higher (for example `90000` s), `level(seconds)` returns `Level(4, 1f, 0)` with no further target.
+
+See the Kotlin unit tests in [`TestMetrics.kt`](app/src/test/java/dev/saftman/realfit/TestMetrics.kt) (`levels`).
