@@ -9,9 +9,21 @@ An offline fitness journal for Android 14 and newer. Track your day, record a se
 
 ## Inside the app
 
-| Profile | Set a goal | Choose a discipline | Record a workout | Connect devices |
-|:---:|:---:|:---:|:---:|:---:|
-| ![Height, age and optional training days](docs/screenshots/profile.png) | ![Weekly targets and optional baseline inputs](docs/screenshots/setup.png) | ![Dashboard with three level rings and Focus selected](docs/screenshots/today.png) | ![Active Cardio timer with a save button](docs/screenshots/training.png) | ![Disconnected heart monitor and experimental S200 controls](docs/screenshots/devices.png) |
+<p align="center">
+  <img src="docs/screenshots/today.png" width="262" alt="Dashboard with three level rings and Focus selected">
+  <img src="docs/screenshots/training.png" width="262" alt="Active cardio session with a save button">
+</p>
+
+<details>
+<summary>Explore profile, goals and device setup</summary>
+
+<p align="center">
+  <img src="docs/screenshots/profile.png" width="262" alt="Height, age and optional training days">
+  <img src="docs/screenshots/setup.png" width="262" alt="Weekly targets and optional baseline inputs">
+  <img src="docs/screenshots/devices.png" width="262" alt="Disconnected heart monitor and experimental S200 controls">
+</p>
+
+</details>
 
 Android 16 emulator, dark mode. Captured from a local documentation build with screen capture enabled. No personal data or simulated sensor readings. Distributed builds protect the main screen against capture.
 
@@ -57,7 +69,7 @@ On Windows use `gradlew.bat`. The first build downloads dependencies. The app ru
 
 ## Join development
 
-Start with [first contributions](https://github.com/saftman/realfit/issues?q=is%3Aopen+label%3A%22good+first+issue%22), [hardware testing](https://github.com/saftman/realfit/issues?q=is%3Aopen+label%3A%22hardware+test%22) or the [v0.1.0 milestone](https://github.com/saftman/realfit/milestone/1). See [how nightly checks work](docs/NIGHTLY.md).
+Start with [first contributions](https://github.com/saftman/realfit/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22), [hardware testing](https://github.com/saftman/realfit/issues?q=is%3Aopen+label%3A%22hardware+test%22) or the [v0.1.0 milestone](https://github.com/saftman/realfit/milestone/1). See [how nightly checks work](docs/NIGHTLY.md).
 
 ## Contributors
 
