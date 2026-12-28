@@ -106,10 +106,9 @@ fun Devices(live: Live) {
 }
 
 fun LazyListScope.history(days: List<Day>, weights: List<Weight>, sessions: List<Summary>, goal: Plan) {
-    val recorded = sessions.map { it.workout }.filter { it.finished && averageSpeed(it.meters,it.seconds) != null }
-    if (recorded.isNotEmpty() || goal.baselineSpeed != null) item { Tile {
+    val average = historyAverageSpeed(sessions.map { it.workout })
+    if (average != null || goal.baselineSpeed != null) item { Tile {
         Detail("GESCHWINDIGKEIT   /   GPS",mint)
-        val average = averageSpeed(recorded.sumOf { it.meters ?: 0.0 },recorded.sumOf { it.seconds })
         if (average != null) Text("Ø ≈ ${speedText(average)}",fontSize=24.sp)
         goal.baselineSpeed?.let { Detail("Startwert · manuell · ${speedText(it)}") }
         Detail("Gesamtstrecke geteilt durch Trainingszeit inklusive Pausen. GPS-Lücken können den Schnitt senken.")
