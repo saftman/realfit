@@ -56,6 +56,11 @@ fun averageSpeed(meters: Double?, seconds: Long): Double? =
     if (meters == null || !meters.isFinite() || meters <= 0 || seconds <= 0) null
     else meters * 3.6 / seconds
 
+fun historyAverageSpeed(workouts: List<Workout>): Double? {
+    val recorded = workouts.filter { it.finished && averageSpeed(it.meters,it.seconds) != null }
+    return averageSpeed(recorded.sumOf { it.meters ?: 0.0 },recorded.sumOf { it.seconds })
+}
+
 fun weeklySeconds(workouts: List<Workout>, kind: String, today: java.time.LocalDate,
                   zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long {
     val start = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()

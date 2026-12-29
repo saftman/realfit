@@ -53,6 +53,22 @@ class TestMetrics {
         assertNull(averageSpeed(0.0,15))
         assertEquals(12.0,averageSpeed(1000.0,300)!!,0.00001)
     }
+    @Test fun historySpeedWeightsEachSessionByDuration() {
+        val short = Workout(0,"Cardio",300,1000.0,null,true)
+        val long = short.copy(seconds=900)
+        assertEquals(6.0,historyAverageSpeed(listOf(short,long))!!,0.00001)
+    }
+
+    @Test fun historySpeedExcludesWorkoutsWithoutValidGpsMeasurements() {
+        val valid = Workout(0,"Cardio",300,1000.0,null,true)
+        val excluded = listOf(valid.copy(finished=false),valid.copy(meters=null),
+            valid.copy(meters=Double.NaN),valid.copy(meters=Double.POSITIVE_INFINITY),
+            valid.copy(meters=-5.0),valid.copy(meters=0.0),valid.copy(seconds=0))
+        assertEquals(12.0,historyAverageSpeed(excluded+valid)!!,0.00001)
+        assertNull(historyAverageSpeed(excluded))
+        assertNull(historyAverageSpeed(emptyList()))
+    }
+
     @Test fun eightBit() = assertEquals(Pulse(77, emptyList()),parsePulse(byteArrayOf(0,77)))
     @Test fun unsigned() = assertEquals(190,parsePulse(byteArrayOf(0,-66))?.bpm)
     @Test fun contactMissing() = assertNull(parsePulse(byteArrayOf(4,77)))
