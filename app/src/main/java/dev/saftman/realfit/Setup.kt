@@ -43,8 +43,6 @@ fun Setup(existing: Plan?, latest: Weight?, busy: Boolean, error: String, cancel
     var days by rememberSaveable { mutableStateOf(initial.trainingDays) }
     var confirmed by rememberSaveable { mutableStateOf(false) }
     val years = age.toIntOrNull()
-    val cm = height.replace(',','.').toDoubleOrNull()
-    val badHeight = cm == null || cm !in 30.0..280.0
     val badAge = years == null || years !in 1..125
     val today = LocalDate.now()
     val ageDate = initial.ageRecorded?.let { LocalDate.parse(it) }
@@ -56,13 +54,13 @@ fun Setup(existing: Plan?, latest: Weight?, busy: Boolean, error: String, cancel
     var speed by rememberSaveable { mutableStateOf(initial.baselineSpeed?.toString().orEmpty()) }
     var mass by rememberSaveable { mutableStateOf("") }
     val minutes = listOf(a,b,c).map { it.toIntOrNull() ?: 0 }
-    val kg = mass.replace(',','.').toDoubleOrNull()
-    val kmh = speed.replace(',','.').toDoubleOrNull()
+    val metrics = ProfileMetricInput(height, mass, speed)
+    val badHeight = !metrics.validHeight
     val invalid = when {
         minutes.any { it !in 1..10080 } || minutes.sum() > 10080 -> "Prüfe deine Minuten pro Woche."
         steps.isNotEmpty() && (steps.toIntOrNull() ?: 0) !in 1..200000 -> "Schrittziel zwischen 1 und 200.000 eingeben."
-        mass.isNotEmpty() && (kg == null || kg !in 1.0..999.0) -> "Gewicht in kg prüfen."
-        speed.isNotEmpty() && (kmh == null || kmh !in .01..200.0) -> "Geschwindigkeit in km/h prüfen."
+        !metrics.validWeight -> "Gewicht in kg prüfen."
+        !metrics.validSpeed -> "Geschwindigkeit in km/h prüfen."
         else -> ""
     }
     fun submit(scale: Boolean) {
@@ -70,9 +68,9 @@ fun Setup(existing: Plan?, latest: Weight?, busy: Boolean, error: String, cancel
         val time = System.currentTimeMillis()
         val recorded = if (confirmed || years != initial.ageYears || ageDate == null) today else ageDate
         save(Plan(name=name,strength=minutes[0],cardio=minutes[1],focus=minutes[2],
-            stepGoal=steps.toIntOrNull(),baselineSpeed=kmh,heightCm=cm,
+            stepGoal=steps.toIntOrNull(),baselineSpeed=metrics.baselineSpeedKmh,heightCm=metrics.heightCm,
             ageYears=years,ageRecorded=recorded.toString(),trainingDays=days),
-            kg?.let { Weight(time,(it*100).roundToInt(),time,"Manuell") },scale)
+            metrics.weightKg?.let { Weight(time,(it*100).roundToInt(),time,"Manuell") },scale)
     }
     BackHandler(goals) { if (!busy) goals=false }
     if (!goals) {
